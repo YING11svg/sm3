@@ -299,3 +299,119 @@ def get_openssl_sm3(data, is_file=False, file_path=""):
         for res in results:
             print(f"{res['size']:<10} {res['avg_time_ms']:<15} {res['throughput_mb_s']:<15}")
         return results
+def command_line_tool():
+    """命令行工具"""
+    if len(sys.argv) < 3:
+        print("用法:")
+        print("  python sm3_tool.py -s <字符串> [--encoding <编码>]")
+        print("  python sm3_tool.py -f <文件路径>")
+        print("  python sm3_tool.py --verify  (运行完整验证)")
+        print("\n示例:")
+        print("  python sm3_tool.py -s \"abc\"")
+        print("  python sm3_tool.py -f test.txt")
+        print("  python sm3_tool.py -s \"中文\" --encoding gbk")
+        return
+
+    if sys.argv[1] == "-s":
+        # 字符串哈希
+        input_str = sys.argv[2]
+        encoding = "utf-8"
+        if len(sys.argv) > 3 and sys.argv[3] == "--encoding":
+            encoding = sys.argv[4]
+        data = input_str.encode(encoding)
+        result = sm3_hash(data)
+        openssl_result = get_openssl_sm3(data, is_file=False)
+        print(f"输入字符串: {input_str}")
+        print(f"SM3哈希值: {result}")
+        if openssl_result:
+            print(f"OpenSSL验证: {openssl_result}")
+            print("✅ 与OpenSSL结果一致" if result == openssl_result else "❌ 与OpenSSL结果不一致")
+
+    elif sys.argv[1] == "-f":
+        # 文件哈希
+        file_path = sys.argv[2]
+        if not os.path.exists(file_path):
+            print(f"错误: 文件不存在: {file_path}")
+            return
+        with open(file_path, "rb") as f:
+            data = f.read()
+        result = sm3_hash(data)
+        openssl_result = get_openssl_sm3(data, is_file=True, file_path=file_path)
+        print(f"输入文件: {file_path}")
+        print(f"文件大小: {len(data)} 字节")
+        print(f"SM3哈希值: {result}")
+        if openssl_result:
+            print(f"OpenSSL验证: {openssl_result}")
+            print("✅ 与OpenSSL结果一致" if result == openssl_result else "❌ 与OpenSSL结果不一致")
+
+    elif sys.argv[1] == "--verify":
+        # 完整验证
+        run_complete_verification()
+
+    else:
+        print("错误: 未知参数")
+        command_line_tool()
+
+def run_complete_verification():
+    """运行完整验证"""
+    print("SM3算法完整验证")
+    print("=" * 60)
+    start_time = time.time()
+    # 运行所有测试
+    standard_passed = verify_standard_cases()
+    boundary_passed = verify_boundary_cases()
+    collision_passed = collision_resistance_test()
+    avalanche_passed = avalanche_effect_test()
+    performance_results = performance_test()
+    total_time = time.time() - start_time
+    # 输出总结
+    print("\n" + "=" * 60)
+    print(" 验证总结")
+    print("=" * 60)
+    print(f"标准用例验证: {'✅ 通过' if standard_passed else '❌ 失败'}")
+    print(f"边界用例验证: {'✅ 通过' if boundary_passed else '❌ 失败'}")
+    print(f"抗碰撞性测试: {'✅ 通过' if collision_passed else '❌ 失败'}")
+    print(f"雪崩效应测试: {'✅ 通过' if avalanche_passed else '❌ 失败'}")
+    print(f"性能测试: ✅ 完成")
+    print(f"\n总耗时: {total_time:.2f} 秒")
+    if all([standard_passed, boundary_passed, collision_passed, avalanche_passed]):
+        print("\n 所有验证通过！SM3算法实现正确。")
+    else:
+        print("\n 部分验证失败，请检查算法实现。")
+
+def main():
+    if len(sys.argv) > 1:
+        # 命令行模式
+        command_line_tool()
+    else:
+        # 交互模式
+        print("SM3哈希算法实现")
+        print("=" * 40)
+        print("1. 计算字符串哈希")
+        print("2. 计算文件哈希")
+        print("3. 运行完整验证")
+        print("4. 退出")
+        choice = input("\n请选择操作 (1-4): ").strip()
+        if choice == "1":
+            input_str = input("请输入字符串: ")
+            encoding = input("请输入编码 (默认utf-8): ").strip() or "utf-8"
+            data = input_str.encode(encoding)
+            print(f"\nSM3哈希值: {sm3_hash(data)}")
+        elif choice == "2":
+            file_path = input("请输入文件路径: ")
+            if not os.path.exists(file_path):
+                print("错误: 文件不存在")
+                return
+            with open(file_path, "rb") as f:
+                data = f.read()
+            print(f"\n文件大小: {len(data)} 字节")
+            print(f"SM3哈希值: {sm3_hash(data)}")
+        elif choice == "3":
+            run_complete_verification()
+        elif choice == "4":
+            return
+        else:
+            print("错误: 无效选择")
+
+if __name__ == "__main__":
+    main()
