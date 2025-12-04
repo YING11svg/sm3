@@ -89,3 +89,28 @@ def sm3_hash(data):
         group = padded_data[i:i + 64]
         iv = compress(iv, group)
     return ''.join([f'{x:08x}' for x in iv])
+def get_openssl_sm3(data, is_file=False, file_path=""):
+    """调用OpenSSL获取标准SM3哈希值"""
+    try:
+        if is_file:
+            cmd = ["openssl", "dgst", "-sm3", file_path]
+            result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    text=True, check=True)
+        else:
+            # 用临时文件避免命令行编码问题
+            with tempfile.NamedTemporaryFile(delete=False, mode='wb') as f:
+                f.write(data)
+                temp_file = f.name
+            cmd = ["openssl", "dgst", "-sm3", temp_file]
+            result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    text=True, check=True)
+            os.unlink(temp_file)  # 删除临时文件
+        # 解析OpenSSL输出（格式："SM3(xxx)= 哈希值"）
+        output = result.stdout.strip()
+        return output.split("= ")[1] if "= " in output else output
+    except subprocess.CalledProcessError as e:
+        print(f"⚠️ OpenSSL命令执行失败：{e.stderr}", file=sys.stderr)
+        return ""
+    except Exception as e:
+        print(f"⚠️ 获取OpenSSL结果异常：{str(e)}", file=sys.stderr)
+        return ""
