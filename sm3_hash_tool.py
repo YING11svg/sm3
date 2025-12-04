@@ -259,3 +259,43 @@ def get_openssl_sm3(data, is_file=False, file_path=""):
         else:
             print("雪崩效应测试: ❌ 失败")
         return avg_diff >= 128
+
+    def performance_test():
+        """性能测试"""
+        print("\n" + "=" * 60)
+        print("⏱SM3算法性能测试")
+        print("=" * 60)
+        # 6种测试输入大小（字节）
+        test_sizes = [16, 1024, 10 * 1024, 100 * 1024, 1024 * 1024, 10 * 1024 * 1024]
+        results = []
+        print("测试不同大小输入的哈希计算性能...")
+        for size in test_sizes:
+            test_data = os.urandom(size)  # 生成随机测试数据
+            times = []
+            # 运行10次
+            for _ in range(10):
+                start = time.perf_counter()
+                sm3_hash(test_data)
+                end = time.perf_counter()
+                times.append((end - start) * 1000)  # 转毫秒
+            # 去最大最小，算平均
+            sorted_times = sorted(times)
+            avg_time = sum(sorted_times[1:-1]) / (len(sorted_times) - 2)
+            # 计算吞吐量（MB/s）
+            throughput = (size / (1024 * 1024)) / (avg_time / 1000) if avg_time > 0 else 0
+            # 格式化输入大小（B→KB/MB）
+            if size < 1024:
+                size_str = f"{size}B"
+            elif size < 1024 * 1024:
+                size_str = f"{size // 1024}KB"
+            else:
+                size_str = f"{size // (1024 * 1024)}MB"
+            results.append(
+                {"size": size_str, "avg_time_ms": round(avg_time, 2), "throughput_mb_s": round(throughput, 2)})
+        # 输出表格
+        print("\n性能测试结果:")
+        print(f"{'输入大小':<10} {'平均耗时(ms)':<15} {'吞吐量(MB/s)':<15}")
+        print("-" * 45)
+        for res in results:
+            print(f"{res['size']:<10} {res['avg_time_ms']:<15} {res['throughput_mb_s']:<15}")
+        return results
